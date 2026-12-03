@@ -90,19 +90,24 @@ type CommandPattern struct {
 	Categories   map[CommandCategory]int `json:"categories"`
 }
 
-var categoryPatterns = map[CommandCategory]*regexp.Regexp{
-	CategoryVCS:         regexp.MustCompile(`^(git|hg|svn|bzr|cvs)\s`),
-	CategoryBuild:       regexp.MustCompile(`^(make|cmake|cargo|npm|yarn|pnpm|gradle|mvn|ant|bazel|go build|go test|gcc|g\+\+|clang|rustc|javac)\s`),
-	CategoryFileOps:     regexp.MustCompile(`^(cp|mv|rm|mkdir|rmdir|touch|chmod|chown|ln|cat|head|tail|less|more|dd|rsync|scp)\s`),
-	CategoryNavigation:  regexp.MustCompile(`^(cd|ls|pwd|tree|find|locate|which|whereis)\s`),
-	CategoryDevTools:    regexp.MustCompile(`^(vim|nvim|emacs|nano|code|subl|idea|pycharm|gdb|lldb|valgrind|strace|ltrace)\s`),
-	CategorySystemAdmin: regexp.MustCompile(`^(sudo|su|systemctl|service|kill|killall|ps|top|htop|free|df|du|mount|umount|lsof|netstat|ss|iptables|ufw|systemd)\s`),
-	CategoryNetwork:     regexp.MustCompile(`^(curl|wget|ssh|scp|rsync|ping|traceroute|nslookup|dig|host|telnet|nc|netcat|ftp|sftp)\s`),
-	CategoryContainers:  regexp.MustCompile(`^(docker|podman|kubectl|k|helm|minikube|kind|k3s|nerdctl|containerd)\s`),
-	CategoryDatabase:    regexp.MustCompile(`^(psql|mysql|sqlite3|mongo|redis-cli|mongosh|clickhouse-client)\s`),
-	CategoryEditor:      regexp.MustCompile(`^(vim|nvim|emacs|nano|vi|ed|joe|pico)\s`),
-	CategorySearch:      regexp.MustCompile(`^(grep|egrep|fgrep|ag|rg|ack|find.*-name|locate)\s`),
-	CategoryPackage:     regexp.MustCompile(`^(apt|apt-get|yum|dnf|pacman|brew|pip|pip3|npm|yarn|cargo|gem|composer)\s`),
+// categoryPatterns is ordered: when several patterns match, the first wins
+// (e.g. "npm install" is Build, not Package).
+var categoryPatterns = []struct {
+	category CommandCategory
+	pattern  *regexp.Regexp
+}{
+	{CategoryVCS, regexp.MustCompile(`^(git|hg|svn|bzr|cvs)\s`)},
+	{CategoryBuild, regexp.MustCompile(`^(make|cmake|cargo|npm|yarn|pnpm|gradle|mvn|ant|bazel|go build|go test|gcc|g\+\+|clang|rustc|javac)\s`)},
+	{CategoryFileOps, regexp.MustCompile(`^(cp|mv|rm|mkdir|rmdir|touch|chmod|chown|ln|cat|head|tail|less|more|dd|rsync|scp)\s`)},
+	{CategoryNavigation, regexp.MustCompile(`^(cd|ls|pwd|tree|find|locate|which|whereis)\s`)},
+	{CategoryDevTools, regexp.MustCompile(`^(vim|nvim|emacs|nano|code|subl|idea|pycharm|gdb|lldb|valgrind|strace|ltrace)\s`)},
+	{CategorySystemAdmin, regexp.MustCompile(`^(sudo|su|systemctl|service|kill|killall|ps|top|htop|free|df|du|mount|umount|lsof|netstat|ss|iptables|ufw|systemd)\s`)},
+	{CategoryNetwork, regexp.MustCompile(`^(curl|wget|ssh|scp|rsync|ping|traceroute|nslookup|dig|host|telnet|nc|netcat|ftp|sftp)\s`)},
+	{CategoryContainers, regexp.MustCompile(`^(docker|podman|kubectl|k|helm|minikube|kind|k3s|nerdctl|containerd)\s`)},
+	{CategoryDatabase, regexp.MustCompile(`^(psql|mysql|sqlite3|mongo|redis-cli|mongosh|clickhouse-client)\s`)},
+	{CategoryEditor, regexp.MustCompile(`^(vim|nvim|emacs|nano|vi|ed|joe|pico)\s`)},
+	{CategorySearch, regexp.MustCompile(`^(grep|egrep|fgrep|ag|rg|ack|find.*-name|locate)\s`)},
+	{CategoryPackage, regexp.MustCompile(`^(apt|apt-get|yum|dnf|pacman|brew|pip|pip3|npm|yarn|cargo|gem|composer)\s`)},
 }
 
 // Custom category patterns (set by parser at runtime)
@@ -141,9 +146,9 @@ func CategorizeCommand(cmd string) CommandCategory {
 	}
 
 	// Check built-in patterns
-	for category, pattern := range categoryPatterns {
-		if pattern.MatchString(cmd) {
-			return category
+	for _, cp := range categoryPatterns {
+		if cp.pattern.MatchString(cmd) {
+			return cp.category
 		}
 	}
 	return CategoryOther
@@ -167,4 +172,15 @@ func GetCategoryDisplayName(cat CommandCategory) string {
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+// categoryRank returns the priority of a category (its position in
+// categoryPatterns); unknown categories sort after all built-in ones.
+func categoryRank(cat CommandCategory) int {
+	for i, cp := range categoryPatterns {
+		if cp.category == cat {
+			return i
+		}
+	}
+	return len(categoryPatterns)
 }

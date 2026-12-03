@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -692,11 +693,15 @@ func extractTopActivities(session *Session) string {
 
 	// Count base commands (first word of each command)
 	cmdCounts := make(map[string]int)
+	var order []string // first appearance, for deterministic tie-breaks
 	for _, cmd := range session.Commands {
 		base := strings.ToLower(cmd.BaseCommand)
 		// Clean up base command (remove ./ prefix, etc.)
 		base = strings.TrimPrefix(base, "./")
 		if base != "" {
+			if _, seen := cmdCounts[base]; !seen {
+				order = append(order, base)
+			}
 			cmdCounts[base]++
 		}
 	}
@@ -706,19 +711,15 @@ func extractTopActivities(session *Session) string {
 		cmd   string
 		count int
 	}
-	var topCmds []cmdCount
-	for cmd, count := range cmdCounts {
-		topCmds = append(topCmds, cmdCount{cmd, count})
+	topCmds := make([]cmdCount, 0, len(order))
+	for _, cmd := range order {
+		topCmds = append(topCmds, cmdCount{cmd, cmdCounts[cmd]})
 	}
 
-	// Sort by count (simple bubble sort for small lists)
-	for i := 0; i < len(topCmds); i++ {
-		for j := i + 1; j < len(topCmds); j++ {
-			if topCmds[j].count > topCmds[i].count {
-				topCmds[i], topCmds[j] = topCmds[j], topCmds[i]
-			}
-		}
-	}
+	// Sort by count descending; stable keeps first-appearance order on ties
+	sort.SliceStable(topCmds, func(i, j int) bool {
+		return topCmds[i].count > topCmds[j].count
+	})
 
 	// Build activity string
 	if len(topCmds) == 0 {
@@ -797,14 +798,17 @@ func generateSessionDescription(session *Session) string {
 			topCats = append(topCats, catCount{cat, count})
 		}
 
-		// Sort by count
-		for i := 0; i < len(topCats); i++ {
-			for j := i + 1; j < len(topCats); j++ {
-				if topCats[j].count > topCats[i].count {
-					topCats[i], topCats[j] = topCats[j], topCats[i]
-				}
+		// Sort by count descending; ties broken by category priority, then name
+		sort.Slice(topCats, func(i, j int) bool {
+			if topCats[i].count != topCats[j].count {
+				return topCats[i].count > topCats[j].count
 			}
-		}
+			ri, rj := categoryRank(topCats[i].cat), categoryRank(topCats[j].cat)
+			if ri != rj {
+				return ri < rj
+			}
+			return topCats[i].cat < topCats[j].cat
+		})
 
 		// Take top 1-2 categories
 		if len(topCats) > 0 {

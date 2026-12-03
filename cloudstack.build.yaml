@@ -1,6 +1,6 @@
 stack: go-service
 commands:
   setup: go mod download
-  verify: fmt=$(gofmt -l . | grep -v '^vendor/'); if [ -n "$fmt" ]; then echo "gofmt needed:"; echo "$fmt"; exit 1; fi; go vet . ./cmd/hv-app && go build . ./cmd/hv-app && go test -count=1 .
+  verify: fmt=$(gofmt -l . | grep -v '^vendor/'); if [ -n "$fmt" ]; then echo "gofmt needed:"; echo "$fmt"; exit 1; fi; go vet . ./cmd/hv-app && go build . ./cmd/hv-app && go test -count=1 . ./cmd/hv-app
 environment:
   env: {TZ: UTC, CGO_ENABLED: "0"}
