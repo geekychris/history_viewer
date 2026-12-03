@@ -125,8 +125,8 @@ func TestParser_CwdTruthDoesNotBleedIntoNextEntry(t *testing.T) {
 	_ = os.MkdirAll(sub, 0o755)
 
 	histLines := []string{
-		": 1000:0;ls",         // truth says /real
-		": 1001:0;cd sub",     // no truth; inheritance from /real → /real/sub
+		": 1000:0;ls",     // truth says /real
+		": 1001:0;cd sub", // no truth; inheritance from /real → /real/sub
 	}
 	_ = os.WriteFile(histFile, []byte(joinLines(histLines)), 0o644)
 	_ = os.WriteFile(truthFile, []byte(fmt.Sprintf("1000\t%s\tls\n", real)), 0o644)

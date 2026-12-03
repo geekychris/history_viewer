@@ -14,9 +14,9 @@ func TestSanitizeDir_CollapseRepeats(t *testing.T) {
 	cases := []struct {
 		in, want string
 	}{
-		{"/a/build/build/build", "/a/build/build"},          // 3rd drops
-		{"/a/build/build/build/build", "/a/build/build"},    // 4th+ also drop
-		{"/a/b/b", "/a/b/b"},                                // 2 kept
+		{"/a/build/build/build", "/a/build/build"},               // 3rd drops
+		{"/a/build/build/build/build", "/a/build/build"},         // 4th+ also drop
+		{"/a/b/b", "/a/b/b"},                                     // 2 kept
 		{"/a/.claude/.claude/thing", "/a/.claude/.claude/thing"}, // 2 adjacent stays
 		{"/a/.claude/.claude/.claude/thing", "/a/.claude/.claude/thing"},
 		{"/a", "/a"},
@@ -40,9 +40,9 @@ func TestSanitizeDir_SegmentRepeatedManyTimesResets(t *testing.T) {
 		in       string
 		wantHome bool
 	}{
-		{"/a/proj/src/proj/build/proj", true},      // proj × 3, non-adjacent
-		{"/a/b/c/d/e/f/g", false},                  // unique segments
-		{"/a/build/x/build", false},                // 2 buildss — allowed
+		{"/a/proj/src/proj/build/proj", true},         // proj × 3, non-adjacent
+		{"/a/b/c/d/e/f/g", false},                     // unique segments
+		{"/a/build/x/build", false},                   // 2 buildss — allowed
 		{"/a/hitorro/src/hitorro/test/hitorro", true}, // hitorro × 3
 	}
 	home := "/home/me"

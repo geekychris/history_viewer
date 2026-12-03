@@ -63,7 +63,7 @@ go mod download
 
 **Standard build:**
 ```bash
-go build -o history_viewer
+go build -tags native -o history_viewer
 ```
 
 This creates an executable named `history_viewer` in the current directory.

@@ -56,31 +56,31 @@ const (
 )
 
 type HistoryEntry struct {
-	ID             int             `json:"id"`
-	Timestamp      time.Time       `json:"timestamp"`
-	Duration       int             `json:"duration"`
-	Command        string          `json:"command"`
-	Directory      string          `json:"directory"`
-	Category       CommandCategory `json:"category"`
-	BaseCommand    string          `json:"base_command"`
-	SessionID      string          `json:"session_id"` // Changed from int to string for stable IDs
-	Notes          []Note          `json:"notes,omitempty"`
-	Tags           []Tag           `json:"tags,omitempty"`
+	ID          int             `json:"id"`
+	Timestamp   time.Time       `json:"timestamp"`
+	Duration    int             `json:"duration"`
+	Command     string          `json:"command"`
+	Directory   string          `json:"directory"`
+	Category    CommandCategory `json:"category"`
+	BaseCommand string          `json:"base_command"`
+	SessionID   string          `json:"session_id"` // Changed from int to string for stable IDs
+	Notes       []Note          `json:"notes,omitempty"`
+	Tags        []Tag           `json:"tags,omitempty"`
 }
 
 type Session struct {
-	ID             string           `json:"id"`              // Stable hash-based ID (e.g., "sess_abc123")
-	SequenceNumber int              `json:"sequence_number"` // Display number (e.g., 5 for "Session #5")
-	StartTime      time.Time        `json:"start_time"`
-	EndTime        time.Time        `json:"end_time"`
-	Duration       time.Duration    `json:"duration"`
-	Commands       []HistoryEntry   `json:"commands"`
-	Directories    []string         `json:"directories"`
+	ID             string                  `json:"id"`              // Stable hash-based ID (e.g., "sess_abc123")
+	SequenceNumber int                     `json:"sequence_number"` // Display number (e.g., 5 for "Session #5")
+	StartTime      time.Time               `json:"start_time"`
+	EndTime        time.Time               `json:"end_time"`
+	Duration       time.Duration           `json:"duration"`
+	Commands       []HistoryEntry          `json:"commands"`
+	Directories    []string                `json:"directories"`
 	Categories     map[CommandCategory]int `json:"categories"`
-	Description    string           `json:"description"`
-	Notes          []Note           `json:"notes,omitempty"`
-	Tags           []Tag            `json:"tags,omitempty"`
-	Metadata       *SessionMetadata `json:"metadata,omitempty"` // Color and star rating
+	Description    string                  `json:"description"`
+	Notes          []Note                  `json:"notes,omitempty"`
+	Tags           []Tag                   `json:"tags,omitempty"`
+	Metadata       *SessionMetadata        `json:"metadata,omitempty"` // Color and star rating
 }
 
 type CommandPattern struct {
@@ -132,14 +132,14 @@ func SetCustomCategoryPatterns(patterns []struct {
 
 func CategorizeCommand(cmd string) CommandCategory {
 	cmd = strings.TrimSpace(cmd)
-	
+
 	// Check custom patterns first (higher priority)
 	for _, custom := range customCategoryPatterns {
 		if custom.pattern.MatchString(cmd) {
 			return custom.category
 		}
 	}
-	
+
 	// Check built-in patterns
 	for category, pattern := range categoryPatterns {
 		if pattern.MatchString(cmd) {

@@ -32,6 +32,7 @@ func NewParser(config *Config) *Parser {
 
 // Parse zsh history format: : <timestamp>:<duration>;<command>
 var historyLineRegex = regexp.MustCompile(`^:\s*(\d+):(\d+);(.*)$`)
+
 // Match cd command but stop at &&, ||, ;, or |
 var cdRegex = regexp.MustCompile(`^\s*cd\s+([^;&|]+)`)
 
@@ -53,7 +54,7 @@ var gitCRegex = regexp.MustCompile(`\bgit\s+-C\s+([^\s;&|]+)`)
 // correct drifted cwd: if the command mentions /Users/me/foo/bar.go but
 // the derived cwd is somewhere unrelated, cwd was almost certainly wrong.
 // Matches Unix-style abs paths only (no C:\, this is macOS/Linux).
-var absPathRegex = regexp.MustCompile(`(?:^|\s|["'=(])((?:/[^\s"'()`+"`"+`;&|]+)+)`)
+var absPathRegex = regexp.MustCompile(`(?:^|\s|["'=(])((?:/[^\s"'()` + "`" + `;&|]+)+)`)
 
 func (p *Parser) ParseHistory() ([]HistoryEntry, error) {
 	file, err := os.Open(p.config.HistoryFile)
@@ -435,7 +436,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 		Commands:       []HistoryEntry{},
 		Categories:     make(map[CommandCategory]int),
 	}
-	
+
 	dirSet := make(map[string]bool)
 	consecutiveCategoryChanges := 0
 	var lastCategory CommandCategory
@@ -445,19 +446,19 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 		if i > 0 {
 			shouldBreak := false
 			timeSinceLastCommand := entry.Timestamp.Sub(entries[i-1].Timestamp)
-			
+
 			// Heuristic 1: Timeout-based (primary)
 			if timeSinceLastCommand > p.config.SessionTimeout {
 				shouldBreak = true
 			}
-			
+
 			// Heuristic 2: Directory change (if enabled)
 			if p.config.SessionHeuristics.DirectoryChangeBreaksSession && !shouldBreak {
 				if !isRelatedDirectory(entries[i-1].Directory, entry.Directory) {
 					shouldBreak = true
 				}
 			}
-			
+
 			// Heuristic 3: Category change threshold
 			if p.config.SessionHeuristics.CategoryChangeThreshold > 0 && !shouldBreak {
 				if entry.Category != lastCategory && lastCategory != "" {
@@ -469,7 +470,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 					consecutiveCategoryChanges = 0
 				}
 			}
-			
+
 			// Heuristic 4: Maximum session duration
 			if p.config.SessionHeuristics.MaxSessionDuration > 0 && !shouldBreak {
 				sessionDuration := entry.Timestamp.Sub(currentSession.StartTime)
@@ -478,7 +479,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 					shouldBreak = true
 				}
 			}
-			
+
 			if shouldBreak {
 				// Check minimum commands per session
 				if len(currentSession.Commands) >= p.config.SessionHeuristics.MinCommandsPerSession {
@@ -487,7 +488,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 					currentSession.Duration = currentSession.EndTime.Sub(currentSession.StartTime)
 					currentSession.Directories = getUniqueDirectories(dirSet)
 					currentSession.Description = generateSessionDescription(&currentSession)
-					
+
 					// Generate stable ID from first command
 					firstCmd := currentSession.Commands[0]
 					stableID := sessionIndex.GetOrCreate(
@@ -498,7 +499,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 					)
 					currentSession.ID = stableID
 					currentSession.SequenceNumber = sessionIndex.GetSequenceNumber(stableID)
-					
+
 					// Update all commands in this session with the stable ID
 					// Need to update both the session copy and the original entries slice
 					for j := range currentSession.Commands {
@@ -511,9 +512,9 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 							}
 						}
 					}
-					
+
 					sessions = append(sessions, currentSession)
-					
+
 					// Start new session
 					currentSession = Session{
 						ID:             "",
@@ -527,21 +528,21 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 				}
 			}
 		}
-		
-	lastCategory = entry.Category
-	// Don't set SessionID yet - will be set when session is finalized
-	currentSession.Commands = append(currentSession.Commands, entry)
-	currentSession.Categories[entry.Category]++
-	dirSet[entry.Directory] = true
+
+		lastCategory = entry.Category
+		// Don't set SessionID yet - will be set when session is finalized
+		currentSession.Commands = append(currentSession.Commands, entry)
+		currentSession.Categories[entry.Category]++
+		dirSet[entry.Directory] = true
 	}
-	
+
 	// Don't forget the last session
 	if len(currentSession.Commands) >= p.config.SessionHeuristics.MinCommandsPerSession {
 		currentSession.EndTime = entries[len(entries)-1].Timestamp
 		currentSession.Duration = currentSession.EndTime.Sub(currentSession.StartTime)
 		currentSession.Directories = getUniqueDirectories(dirSet)
 		currentSession.Description = generateSessionDescription(&currentSession)
-		
+
 		// Generate stable ID from first command
 		firstCmd := currentSession.Commands[0]
 		stableID := sessionIndex.GetOrCreate(
@@ -552,7 +553,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 		)
 		currentSession.ID = stableID
 		currentSession.SequenceNumber = sessionIndex.GetSequenceNumber(stableID)
-		
+
 		// Update all commands in this session with the stable ID
 		// Need to update both the session copy and the original entries slice
 		for j := range currentSession.Commands {
@@ -565,7 +566,7 @@ func (p *Parser) GroupIntoSessions(entries []HistoryEntry, sessionIndex *Session
 				}
 			}
 		}
-		
+
 		sessions = append(sessions, currentSession)
 	}
 
@@ -592,7 +593,7 @@ func isRelatedDirectory(dir1, dir2 string) bool {
 	if dir1 == dir2 {
 		return true
 	}
-	
+
 	// Check if one is a subdirectory of the other
 	if strings.HasPrefix(dir2, dir1+string(filepath.Separator)) {
 		return true
@@ -600,34 +601,35 @@ func isRelatedDirectory(dir1, dir2 string) bool {
 	if strings.HasPrefix(dir1, dir2+string(filepath.Separator)) {
 		return true
 	}
-	
+
 	// Check if they share a common parent (same parent directory)
 	parent1 := filepath.Dir(dir1)
 	parent2 := filepath.Dir(dir2)
 	if parent1 == parent2 {
 		return true
 	}
-	
+
 	return false
 }
 
 // truncateDirectoryPath extracts a meaningful short directory name from a full path
 // Examples:
-//   /Users/chris/code/project/history_viewer -> history_viewer
-//   /Users/chris/code/project/src/components -> project/src/components
-//   /Users/chris -> ~
+//
+//	/Users/chris/code/project/history_viewer -> history_viewer
+//	/Users/chris/code/project/src/components -> project/src/components
+//	/Users/chris -> ~
 func truncateDirectoryPath(fullPath, homeDir string) string {
 	// Replace home directory with ~
 	if fullPath == homeDir {
 		return "~"
 	}
-	
+
 	// Split into components
 	parts := strings.Split(filepath.Clean(fullPath), string(filepath.Separator))
 	if len(parts) == 0 {
 		return "."
 	}
-	
+
 	// Filter out empty parts and home directory components
 	filtered := []string{}
 	for _, p := range parts {
@@ -636,11 +638,11 @@ func truncateDirectoryPath(fullPath, homeDir string) string {
 		}
 	}
 	parts = filtered
-	
+
 	if len(parts) == 0 {
 		return "."
 	}
-	
+
 	// If this starts with home directory, remove those components
 	if strings.HasPrefix(fullPath, homeDir+string(filepath.Separator)) {
 		homeParts := strings.Split(filepath.Clean(homeDir), string(filepath.Separator))
@@ -655,28 +657,28 @@ func truncateDirectoryPath(fullPath, homeDir string) string {
 			parts = parts[len(homePartsFiltered):]
 		}
 	}
-	
+
 	// If we have just one component, return it
 	if len(parts) == 1 {
 		return parts[0]
 	}
-	
+
 	// For paths like code/project, return just the leaf
 	if len(parts) == 2 {
 		return parts[len(parts)-1]
 	}
-	
+
 	// For paths like code/project/src, return last 2 segments: project/src
 	if len(parts) == 3 {
 		return filepath.Join(parts[len(parts)-2:]...)
 	}
-	
+
 	// For longer paths like code/project/src/components,
 	// return last 2 segments: src/components
 	if len(parts) == 4 {
 		return filepath.Join(parts[len(parts)-2:]...)
 	}
-	
+
 	// For very deep paths, return last 3 segments
 	return filepath.Join(parts[len(parts)-3:]...)
 }
@@ -687,7 +689,7 @@ func extractTopActivities(session *Session) string {
 	if len(session.Commands) == 0 {
 		return "work"
 	}
-	
+
 	// Count base commands (first word of each command)
 	cmdCounts := make(map[string]int)
 	for _, cmd := range session.Commands {
@@ -698,7 +700,7 @@ func extractTopActivities(session *Session) string {
 			cmdCounts[base]++
 		}
 	}
-	
+
 	// Find top 2 commands
 	type cmdCount struct {
 		cmd   string
@@ -708,7 +710,7 @@ func extractTopActivities(session *Session) string {
 	for cmd, count := range cmdCounts {
 		topCmds = append(topCmds, cmdCount{cmd, count})
 	}
-	
+
 	// Sort by count (simple bubble sort for small lists)
 	for i := 0; i < len(topCmds); i++ {
 		for j := i + 1; j < len(topCmds); j++ {
@@ -717,22 +719,22 @@ func extractTopActivities(session *Session) string {
 			}
 		}
 	}
-	
+
 	// Build activity string
 	if len(topCmds) == 0 {
 		return "work"
 	}
-	
+
 	// If one command dominates (>50%), use it alone
 	if topCmds[0].count > len(session.Commands)/2 {
 		return topCmds[0].cmd
 	}
-	
+
 	// If we have 2+ distinct activities with reasonable counts
 	if len(topCmds) > 1 && topCmds[1].count >= len(session.Commands)/5 {
 		return topCmds[0].cmd + " " + topCmds[1].cmd
 	}
-	
+
 	// Otherwise just return the top command
 	return topCmds[0].cmd
 }
@@ -745,13 +747,13 @@ func findMostActiveDirectory(session *Session) string {
 	if len(session.Directories) == 1 {
 		return session.Directories[0]
 	}
-	
+
 	// Count commands per directory
 	dirCounts := make(map[string]int)
 	for _, cmd := range session.Commands {
 		dirCounts[cmd.Directory]++
 	}
-	
+
 	// Find most active
 	maxDir := session.Directories[0]
 	maxCount := 0
@@ -761,7 +763,7 @@ func findMostActiveDirectory(session *Session) string {
 			maxDir = dir
 		}
 	}
-	
+
 	return maxDir
 }
 
@@ -769,11 +771,11 @@ func generateSessionDescription(session *Session) string {
 	if len(session.Commands) == 0 {
 		return "Empty session"
 	}
-	
+
 	// Get activities and directory
 	activities := extractTopActivities(session)
 	primaryDir := findMostActiveDirectory(session)
-	
+
 	// Truncate directory path
 	// We need to get home dir - use a reasonable default if not available
 	homeDir := os.Getenv("HOME")
@@ -781,7 +783,7 @@ func generateSessionDescription(session *Session) string {
 		homeDir = "/Users/" + os.Getenv("USER")
 	}
 	shortDir := truncateDirectoryPath(primaryDir, homeDir)
-	
+
 	// Get primary categories
 	categoryStr := ""
 	if len(session.Categories) > 0 {
@@ -794,7 +796,7 @@ func generateSessionDescription(session *Session) string {
 		for cat, count := range session.Categories {
 			topCats = append(topCats, catCount{cat, count})
 		}
-		
+
 		// Sort by count
 		for i := 0; i < len(topCats); i++ {
 			for j := i + 1; j < len(topCats); j++ {
@@ -803,7 +805,7 @@ func generateSessionDescription(session *Session) string {
 				}
 			}
 		}
-		
+
 		// Take top 1-2 categories
 		if len(topCats) > 0 {
 			categoryStr = " [" + GetCategoryDisplayName(topCats[0].cat)
@@ -813,7 +815,7 @@ func generateSessionDescription(session *Session) string {
 			categoryStr += "]"
 		}
 	}
-	
+
 	// Generate description: "shortDir: activities [categories]"
 	return shortDir + ": " + activities + categoryStr
 }

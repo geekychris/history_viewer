@@ -6,7 +6,7 @@ import (
 
 func TestTruncateDirectoryPath(t *testing.T) {
 	homeDir := "/Users/chris"
-	
+
 	tests := []struct {
 		name     string
 		fullPath string
@@ -53,7 +53,7 @@ func TestTruncateDirectoryPath(t *testing.T) {
 			want:     "local/bin",
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := truncateDirectoryPath(tt.fullPath, homeDir)
@@ -121,7 +121,7 @@ func TestExtractTopActivities(t *testing.T) {
 			want: "history_viewer",
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			session := &Session{
@@ -137,9 +137,9 @@ func TestExtractTopActivities(t *testing.T) {
 
 func TestFindMostActiveDirectory(t *testing.T) {
 	tests := []struct {
-		name     string
-		session  *Session
-		want     string
+		name    string
+		session *Session
+		want    string
 	}{
 		{
 			name: "single directory",
@@ -179,7 +179,7 @@ func TestFindMostActiveDirectory(t *testing.T) {
 			want: "/Users/chris/code/other",
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := findMostActiveDirectory(tt.session)
@@ -228,12 +228,12 @@ func TestGenerateSessionDescription(t *testing.T) {
 			want:    "src/components: git npm [Version Control, Build]",
 		},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Set environment for test
 			t.Setenv("HOME", tt.homeDir)
-			
+
 			got := generateSessionDescription(tt.session)
 			if got != tt.want {
 				t.Errorf("generateSessionDescription() = %q, want %q", got, tt.want)
@@ -246,7 +246,7 @@ func TestGenerateSessionDescriptionEmpty(t *testing.T) {
 	session := &Session{
 		Commands: []HistoryEntry{},
 	}
-	
+
 	got := generateSessionDescription(session)
 	if got != "Empty session" {
 		t.Errorf("generateSessionDescription() for empty session = %q, want %q", got, "Empty session")
