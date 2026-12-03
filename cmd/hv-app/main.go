@@ -9,11 +9,12 @@
 // existing main package into a library.
 //
 // Flags (forwarded to the child):
-//   --filter-dir <path>   deep-link filter (see history_viewer --filter-dir)
-//   --history <path>      alternate zsh history file
-//   --port <n>            pin the child's port (default: auto-pick a free one)
-//   --bin <path>          override the child binary (default: PATH lookup +
-//                         well-known Homebrew / ~/.local/bin locations)
+//
+//	--filter-dir <path>   deep-link filter (see history_viewer --filter-dir)
+//	--history <path>      alternate zsh history file
+//	--port <n>            pin the child's port (default: auto-pick a free one)
+//	--bin <path>          override the child binary (default: PATH lookup +
+//	                      well-known Homebrew / ~/.local/bin locations)
 package main
 
 import (

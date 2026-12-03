@@ -32,13 +32,13 @@ func NewServer(config *Config) *Server {
 	if err != nil {
 		log.Printf("Warning: Failed to load metadata: %v", err)
 	}
-	
+
 	configDir := filepath.Join(config.HomeDir, ".config", "history_viewer")
 	sessionIndex, err := NewSessionIndex(configDir)
 	if err != nil {
 		log.Printf("Warning: Failed to load session index: %v", err)
 	}
-	
+
 	return &Server{
 		config:       config,
 		parser:       NewParser(config),
@@ -61,7 +61,7 @@ func (s *Server) refreshData() error {
 	s.entries = entries
 	s.sessions = s.parser.GroupIntoSessions(entries, s.sessionIndex)
 	s.lastModTime = time.Now()
-	
+
 	// Save session index after grouping
 	if s.sessionIndex != nil {
 		if err := s.sessionIndex.Save(); err != nil {
@@ -214,17 +214,17 @@ func (s *Server) handleSessions(w http.ResponseWriter, r *http.Request) {
 			if len(tokens) == 0 {
 				continue
 			}
-			
+
 			// Check if all tokens are found in session
 			allTokensFound := true
 			for _, token := range tokens {
 				tokenFound := false
-				
+
 				// Search in description
 				if strings.Contains(strings.ToLower(session.Description), token) {
 					tokenFound = true
 				}
-				
+
 				// Search in commands if not found in description
 				if !tokenFound {
 					for _, cmd := range session.Commands {
@@ -234,18 +234,18 @@ func (s *Server) handleSessions(w http.ResponseWriter, r *http.Request) {
 						}
 					}
 				}
-				
+
 				if !tokenFound {
 					allTokensFound = false
 					break
 				}
 			}
-			
-	if !allTokensFound {
+
+			if !allTokensFound {
 				continue
 			}
 		}
-		
+
 		filteredSessions = append(filteredSessions, session)
 	}
 
@@ -415,14 +415,14 @@ func (s *Server) handleCommands(w http.ResponseWriter, r *http.Request) {
 }
 
 type CommandSearchResult struct {
-	Command       string    `json:"command"`
-	BaseCommand   string    `json:"base_command"`
-	Timestamp     time.Time `json:"timestamp"`
-	Directory     string    `json:"directory"`
-	Category      string    `json:"category"`
-	SessionID     string    `json:"session_id"` // Changed from int to string
-	SessionDesc   string    `json:"session_description"`
-	CommandID     int       `json:"command_id"`
+	Command     string    `json:"command"`
+	BaseCommand string    `json:"base_command"`
+	Timestamp   time.Time `json:"timestamp"`
+	Directory   string    `json:"directory"`
+	Category    string    `json:"category"`
+	SessionID   string    `json:"session_id"` // Changed from int to string
+	SessionDesc string    `json:"session_description"`
+	CommandID   int       `json:"command_id"`
 }
 
 func (s *Server) handleCommandSearch(w http.ResponseWriter, r *http.Request) {
@@ -449,14 +449,14 @@ func (s *Server) handleCommandSearch(w http.ResponseWriter, r *http.Request) {
 		// Match by base command
 		if strings.ToLower(entry.BaseCommand) == baseCommand {
 			result := CommandSearchResult{
-				Command:      entry.Command,
-				BaseCommand:  entry.BaseCommand,
-				Timestamp:    entry.Timestamp,
-				Directory:    entry.Directory,
-				Category:     string(entry.Category),
-				SessionID:    entry.SessionID,
-				SessionDesc:  sessionDescMap[entry.SessionID],
-				CommandID:    entry.ID,
+				Command:     entry.Command,
+				BaseCommand: entry.BaseCommand,
+				Timestamp:   entry.Timestamp,
+				Directory:   entry.Directory,
+				Category:    string(entry.Category),
+				SessionID:   entry.SessionID,
+				SessionDesc: sessionDescMap[entry.SessionID],
+				CommandID:   entry.ID,
 			}
 			results = append(results, result)
 		}
@@ -550,10 +550,10 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	stats := map[string]interface{}{
-		"total_commands":  len(s.entries),
-		"total_sessions":  len(s.sessions),
-		"categories":      categoryStats,
-		"last_updated":    s.lastModTime,
+		"total_commands": len(s.entries),
+		"total_sessions": len(s.sessions),
+		"categories":     categoryStats,
+		"last_updated":   s.lastModTime,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -829,7 +829,7 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLLMAnalyze(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[LLM] Received analyze request from %s", r.RemoteAddr)
-	
+
 	if r.Method != "POST" {
 		log.Printf("[LLM] Error: Invalid method %s", r.Method)
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -848,7 +848,7 @@ func (s *Server) handleLLMAnalyze(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	
+
 	log.Printf("[LLM] Request parsed - Action: %s, SessionID: %s, CustomPrompt length: %d, Commands: %d",
 		req.Action, req.SessionID, len(req.CustomPrompt), len(req.Commands))
 
@@ -900,7 +900,7 @@ func (s *Server) handleLLMAnalyze(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("[LLM] Success! Generated response length: %d chars", len(result))
-	
+
 	response := map[string]string{
 		"result": result,
 	}
@@ -1093,7 +1093,7 @@ func (s *Server) handleTags(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok", "message": "Tag deleted"})
 
 	default:
-	http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
 }
 
@@ -1150,7 +1150,7 @@ func (s *Server) GetSessions(startDate, endDate, category, keyword string) []*Se
 	filteredSessions := make([]*Session, 0)
 	for i := range s.sessions {
 		session := &s.sessions[i]
-		
+
 		// Date filtering
 		if startDate != "" {
 			if start, err := time.Parse("2006-01-02", startDate); err == nil {
@@ -1167,7 +1167,7 @@ func (s *Server) GetSessions(startDate, endDate, category, keyword string) []*Se
 				}
 			}
 		}
-		
+
 		// Category filtering
 		if category != "" && category != "all" {
 			found := false
@@ -1181,7 +1181,7 @@ func (s *Server) GetSessions(startDate, endDate, category, keyword string) []*Se
 				continue
 			}
 		}
-		
+
 		// Keyword filtering
 		if keyword != "" {
 			found := false
@@ -1201,7 +1201,7 @@ func (s *Server) GetSessions(startDate, endDate, category, keyword string) []*Se
 				continue
 			}
 		}
-		
+
 		filteredSessions = append(filteredSessions, session)
 	}
 
@@ -1255,7 +1255,7 @@ func (s *Server) ConvertToScript(sessions []*Session, lang string) string {
 func (s *Server) AnalyzeSession(sessionID string, action string, customPrompt string) (string, error) {
 	s.mu.RLock()
 	var session *Session
-	
+
 	for i := range s.sessions {
 		if s.sessions[i].ID == sessionID {
 			session = &s.sessions[i]
@@ -1277,9 +1277,9 @@ func (s *Server) AnalyzeSession(sessionID string, action string, customPrompt st
 
 // DirectoryNode represents a directory in the hierarchy
 type DirectoryNode struct {
-	Path         string                   `json:"path"`
-	Name         string                   `json:"name"`
-	CommandCount int                      `json:"command_count"`
+	Path         string                    `json:"path"`
+	Name         string                    `json:"name"`
+	CommandCount int                       `json:"command_count"`
 	Children     map[string]*DirectoryNode `json:"children,omitempty"`
 }
 
@@ -1356,7 +1356,7 @@ type DirectoryCommandResult struct {
 	Timestamp   time.Time `json:"timestamp"`
 	Directory   string    `json:"directory"`
 	Category    string    `json:"category"`
-	SessionID   string    `json:"session_id"`    // Changed from int to string
+	SessionID   string    `json:"session_id"` // Changed from int to string
 	CommandID   int       `json:"command_id"`
 	SessionDesc string    `json:"session_description"`
 }

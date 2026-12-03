@@ -8,20 +8,20 @@ import (
 )
 
 type Config struct {
-	HistoryFile          string                  `json:"history_file"`
+	HistoryFile string `json:"history_file"`
 	// CwdHistoryFile — supplemental log written by the preexec hook
 	// installed via scripts/install-shell-hook.sh. When present, each
 	// line is <epoch>\t<pwd>\t<cmd> (with \n and \t escaped in cmd).
 	// The parser uses it as ground truth, overriding cd-chain inference.
 	// Defaults to $HOME/.zsh_cwd_history; empty disables the lookup.
-	CwdHistoryFile       string                  `json:"cwd_history_file"`
-	Port                 int                     `json:"port"`
-	SessionTimeout       time.Duration           `json:"session_timeout_minutes"`
-	OllamaURL            string                  `json:"ollama_url"`
-	OllamaModel          string                  `json:"ollama_model"`
-	AutoRefreshSec       int                     `json:"auto_refresh_seconds"`
-	HomeDir              string                  `json:"home_dir"`
-	SessionHeuristics    SessionHeuristics       `json:"session_heuristics"`
+	CwdHistoryFile         string                  `json:"cwd_history_file"`
+	Port                   int                     `json:"port"`
+	SessionTimeout         time.Duration           `json:"session_timeout_minutes"`
+	OllamaURL              string                  `json:"ollama_url"`
+	OllamaModel            string                  `json:"ollama_model"`
+	AutoRefreshSec         int                     `json:"auto_refresh_seconds"`
+	HomeDir                string                  `json:"home_dir"`
+	SessionHeuristics      SessionHeuristics       `json:"session_heuristics"`
 	CustomCategoryPatterns []CustomCategoryPattern `json:"custom_category_patterns,omitempty"`
 
 	// InitialDirFilter, when non-empty, deep-links the UI to a specific
@@ -36,21 +36,21 @@ type Config struct {
 type SessionHeuristics struct {
 	// TimeoutMinutes: primary timeout - gap between commands to start new session
 	TimeoutMinutes int `json:"timeout_minutes"`
-	
+
 	// DirectoryChangeBreaksSession: whether changing to a completely different directory tree starts a new session
 	DirectoryChangeBreaksSession bool `json:"directory_change_breaks_session"`
-	
+
 	// CategoryChangeThreshold: if commands shift from one category to another for N consecutive commands, start new session
 	// Set to 0 to disable this heuristic
 	CategoryChangeThreshold int `json:"category_change_threshold"`
-	
+
 	// MinCommandsPerSession: minimum number of commands to constitute a session (prevents tiny sessions)
 	MinCommandsPerSession int `json:"min_commands_per_session"`
-	
+
 	// MaxSessionDuration: absolute maximum duration for a session in minutes, even without timeout gaps
 	// Set to 0 to disable this heuristic
 	MaxSessionDuration int `json:"max_session_duration_minutes"`
-	
+
 	// ShortBreakMinutes: a "short break" that doesn't end a session (e.g., coffee break)
 	// Only used if less than TimeoutMinutes. Commands within short break are same session.
 	ShortBreakMinutes int `json:"short_break_minutes"`

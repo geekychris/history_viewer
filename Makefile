@@ -19,9 +19,9 @@ build-web:
 build-native: deps-check
 	@echo "Building with native UI support..."
 	@if [ "$$(uname)" = "Darwin" ]; then \
-		CGO_LDFLAGS="-Wl,-no_warn_duplicate_libraries" go build -o $(BINARY) .; \
+		CGO_LDFLAGS="-Wl,-no_warn_duplicate_libraries" go build -tags native -o $(BINARY) .; \
 	else \
-		go build -o $(BINARY) .; \
+		go build -tags native -o $(BINARY) .; \
 	fi
 
 # Clean build artifacts

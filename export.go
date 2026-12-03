@@ -102,7 +102,7 @@ func (e *Exporter) ExportZshHistory(entries []HistoryEntry) string {
 
 	for _, entry := range entries {
 		// Format: : <timestamp>:<duration>;<command>
-		buf.WriteString(fmt.Sprintf(": %d:%d;%s\n", 
+		buf.WriteString(fmt.Sprintf(": %d:%d;%s\n",
 			entry.Timestamp.Unix(),
 			entry.Duration,
 			entry.Command,

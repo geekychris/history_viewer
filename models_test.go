@@ -84,7 +84,7 @@ func TestCategorizeCommand_CustomOverridesBuiltIn(t *testing.T) {
 
 	result := CategorizeCommand("git status")
 	expected := CommandCategory("my-git")
-	
+
 	if result != expected {
 		t.Errorf("CategorizeCommand('git status') = %v, want %v (custom should override built-in)", result, expected)
 	}
@@ -100,15 +100,15 @@ func TestSetCustomCategoryPatterns_InvalidRegex(t *testing.T) {
 		Pattern  string
 	}{
 		{"invalid", `[unclosed`}, // Invalid regex
-		{"valid", `^test\s`},      // Valid regex
+		{"valid", `^test\s`},     // Valid regex
 	}
-	
+
 	SetCustomCategoryPatterns(patterns)
-	
+
 	// Should only match the valid pattern
 	result := CategorizeCommand("test foo")
 	expected := CommandCategory("valid")
-	
+
 	if result != expected {
 		t.Errorf("CategorizeCommand('test foo') = %v, want %v", result, expected)
 	}

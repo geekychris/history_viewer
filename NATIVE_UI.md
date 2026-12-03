@@ -93,14 +93,14 @@ Additional helper methods were added to `Server`:
 
 ### macOS
 - **Requirements**: Xcode command line tools
-- **Build**: `go build -o history_viewer .`
+- **Build**: `go build -tags native -o history_viewer .`
 - **Run**: `./history_viewer -ui native`
 
 ### Linux
 - **Requirements**: 
   - Ubuntu/Debian: `gcc libgl1-mesa-dev xorg-dev`
   - Fedora/RHEL: `gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel`
-- **Build**: `go build -o history_viewer .`
+- **Build**: `go build -tags native -o history_viewer .`
 - **Run**: `./history_viewer -ui native`
 
 ### Windows

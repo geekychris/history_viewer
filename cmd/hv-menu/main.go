@@ -1,3 +1,5 @@
+//go:build darwin
+
 // cmd/hv-menu is a tiny macOS menu-bar helper for the History Viewer app.
 //
 // The wrapping .app bundle sets LSUIElement=true so this process runs
