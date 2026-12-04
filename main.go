@@ -8,6 +8,7 @@ import (
 
 func main() {
 	portFlag := flag.Int("port", 0, "Port to run the server on")
+	bindFlag := flag.String("bind", "", "Address to listen on (default 127.0.0.1; 0.0.0.0 exposes it to the network)")
 	historyFileFlag := flag.String("history", "", "Path to zsh history file")
 	uiFlag := flag.String("ui", "web", "UI mode: 'web' or 'native'")
 	filterDirFlag := flag.String("filter-dir", "", "Deep-link: pre-filter the UI to commands run under this directory")
@@ -22,6 +23,9 @@ func main() {
 	// Override with command-line flags if provided
 	if *portFlag != 0 {
 		config.Port = *portFlag
+	}
+	if *bindFlag != "" {
+		config.BindAddr = *bindFlag
 	}
 	if *historyFileFlag != "" {
 		config.HistoryFile = *historyFileFlag

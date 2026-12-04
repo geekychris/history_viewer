@@ -4,6 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zsh History Viewer</title>
+<script>
+// HISTVW-2: the API requires a per-install token. Take it from the URL
+// fragment (#token=...) once, keep it in sessionStorage, and attach it to
+// every same-origin /api/ request.
+(function () {
+    const m = /[#&]token=([0-9a-fA-F]+)/.exec(location.hash);
+    if (m) {
+        sessionStorage.setItem('hv_token', m[1]);
+        history.replaceState(null, '', location.pathname + location.search);
+    }
+    const orig = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const t = sessionStorage.getItem('hv_token');
+        const url = typeof input === 'string' ? input : input.url;
+        if (t && url.startsWith('/api/')) {
+            init = Object.assign({}, init);
+            const h = new Headers(init.headers || {});
+            h.set('X-HV-Token', t);
+            init.headers = h;
+        }
+        return orig(input, init);
+    };
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"></script>

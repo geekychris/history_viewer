@@ -402,3 +402,9 @@ MIT License
 ## Contributing
 
 Contributions are welcome! Feel free to open issues or submit pull requests.
+
+## Security defaults
+
+- The server listens on `127.0.0.1` only. To change it, pass `--bind <addr>` or set `"bind_address"` in `~/.history_viewer.json` (e.g. `0.0.0.0` exposes your shell history to the network — only do this deliberately).
+- No CORS headers are sent.
+- All `/api/*` calls require a per-install token, generated on first start and stored in `~/.config/history_viewer/token` (mode 600). The startup log prints a URL like `http://127.0.0.1:8080/#token=...`; open that once and the web UI stores the token for the session. For scripts, send `X-HV-Token: <token>` or `Authorization: Bearer <token>`.
