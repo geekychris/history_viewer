@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"path/filepath"
 	"sort"
@@ -78,51 +79,44 @@ func (s *Server) Start() error {
 		return fmt.Errorf("failed to load history: %w", err)
 	}
 
+	token, err := LoadOrCreateToken(s.config.HomeDir)
+	if err != nil {
+		return fmt.Errorf("failed to set up API token: %w", err)
+	}
+
 	// Setup routes
-	http.HandleFunc("/", s.handleIndex)
-	http.HandleFunc("/api/sessions", s.handleSessions)
-	http.HandleFunc("/api/sessions/", s.handleSessionDetail)
-	http.HandleFunc("/api/commands", s.handleCommands)
-	http.HandleFunc("/api/commands/search", s.handleCommandSearch)
-	http.HandleFunc("/api/directories", s.handleDirectories)
-	http.HandleFunc("/api/commands/by-directory", s.handleCommandsByDirectory)
-	http.HandleFunc("/api/search", s.handleSearch)
-	http.HandleFunc("/api/patterns", s.handlePatterns)
-	http.HandleFunc("/api/stats", s.handleStats)
-	http.HandleFunc("/api/volume", s.handleVolume)
-	http.HandleFunc("/api/refresh", s.handleRefresh)
-	http.HandleFunc("/api/export", s.handleExport)
-	http.HandleFunc("/api/llm/analyze", s.handleLLMAnalyze)
-	http.HandleFunc("/api/config", s.handleConfig)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", s.handleIndex)
+	mux.HandleFunc("/api/sessions", s.handleSessions)
+	mux.HandleFunc("/api/sessions/", s.handleSessionDetail)
+	mux.HandleFunc("/api/commands", s.handleCommands)
+	mux.HandleFunc("/api/commands/search", s.handleCommandSearch)
+	mux.HandleFunc("/api/directories", s.handleDirectories)
+	mux.HandleFunc("/api/commands/by-directory", s.handleCommandsByDirectory)
+	mux.HandleFunc("/api/search", s.handleSearch)
+	mux.HandleFunc("/api/patterns", s.handlePatterns)
+	mux.HandleFunc("/api/stats", s.handleStats)
+	mux.HandleFunc("/api/volume", s.handleVolume)
+	mux.HandleFunc("/api/refresh", s.handleRefresh)
+	mux.HandleFunc("/api/export", s.handleExport)
+	mux.HandleFunc("/api/llm/analyze", s.handleLLMAnalyze)
+	mux.HandleFunc("/api/config", s.handleConfig)
 	// Metadata routes
-	http.HandleFunc("/api/metadata/notes", s.handleNotes)
-	http.HandleFunc("/api/metadata/tags", s.handleTags)
-	http.HandleFunc("/api/metadata/session", s.handleSessionMetadata)
+	mux.HandleFunc("/api/metadata/notes", s.handleNotes)
+	mux.HandleFunc("/api/metadata/tags", s.handleTags)
+	mux.HandleFunc("/api/metadata/session", s.handleSessionMetadata)
 
 	// Directory filter: external tools (Chief) POST here to focus the UI
 	// on a specific working directory; the frontend polls /current every
 	// few seconds and applies changes in place (no reload, no scroll reset).
-	http.HandleFunc("/api/filter/directory", s.handleSetFilterDirectory)
-	http.HandleFunc("/api/filter/current", s.handleGetCurrentFilter)
+	mux.HandleFunc("/api/filter/directory", s.handleSetFilterDirectory)
+	mux.HandleFunc("/api/filter/current", s.handleGetCurrentFilter)
 
-	addr := fmt.Sprintf(":%d", s.config.Port)
-	log.Printf("Starting history viewer on http://localhost%s\n", addr)
-	return http.ListenAndServe(addr, s.corsMiddleware(http.DefaultServeMux))
-}
-
-func (s *Server) corsMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-
-		if r.Method == "OPTIONS" {
-			w.WriteHeader(http.StatusOK)
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
+	host := BindHost(s.config)
+	addr := net.JoinHostPort(host, strconv.Itoa(s.config.Port))
+	log.Printf("Starting history viewer on http://%s/", addr)
+	log.Printf("Open http://%s/#token=%s (API token stored in %s)", addr, token, TokenPath(s.config.HomeDir))
+	return http.ListenAndServe(addr, hostGuard(host, requireToken(token, mux)))
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {

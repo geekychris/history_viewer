@@ -402,3 +402,11 @@ MIT License
 ## Contributing
 
 Contributions are welcome! Feel free to open issues or submit pull requests.
+
+## Security defaults
+
+- The server listens on `127.0.0.1` only. To change it, pass `--bind <addr>` or set `"bind_address"` in `~/.history_viewer.json` (e.g. `0.0.0.0` exposes your shell history to the network — only do this deliberately).
+- No CORS headers are sent.
+- All `/api/*` calls require a per-install token, generated on first start and stored in `~/.config/history_viewer/token` (mode 600). The startup log prints a URL like `http://127.0.0.1:8080/#token=...`; open that once and the web UI stores the token for the session. For scripts, send `X-HV-Token: <token>` or `Authorization: Bearer <token>`.
+- Only the index page (`/`) is served without the token; every other path needs it. The server also rejects requests whose `Host` header is not loopback or the bind address (DNS-rebinding defence), unless you bind a wildcard address. The server listens on 127.0.0.1 by default; change it with `--bind` or `"bind_address"` in `~/.history_viewer.json` (binding `0.0.0.0` exposes your history to the network, protected only by the token).
+- The startup log contains the token (in the `#token=` URL), so treat logs as secrets. External callers (e.g. Chief posting to `/api/filter/directory`) should read the token from `~/.config/history_viewer/token`. `hv-app` reads the same file and passes it to the window automatically. If a tab is opened without the token, the UI shows a banner where you can paste it.

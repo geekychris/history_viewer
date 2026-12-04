@@ -14,8 +14,10 @@ type Config struct {
 	// line is <epoch>\t<pwd>\t<cmd> (with \n and \t escaped in cmd).
 	// The parser uses it as ground truth, overriding cd-chain inference.
 	// Defaults to $HOME/.zsh_cwd_history; empty disables the lookup.
-	CwdHistoryFile         string                  `json:"cwd_history_file"`
-	Port                   int                     `json:"port"`
+	CwdHistoryFile string `json:"cwd_history_file"`
+	Port           int    `json:"port"`
+	// BindAddr is the listen interface; empty means 127.0.0.1 (DefaultBindAddr).
+	BindAddr               string                  `json:"bind_address,omitempty"`
 	SessionTimeout         time.Duration           `json:"session_timeout_minutes"`
 	OllamaURL              string                  `json:"ollama_url"`
 	OllamaModel            string                  `json:"ollama_model"`
@@ -96,6 +98,9 @@ func LoadConfig() (*Config, error) {
 			}
 			if fileConfig.CwdHistoryFile != "" {
 				config.CwdHistoryFile = fileConfig.CwdHistoryFile
+			}
+			if fileConfig.BindAddr != "" {
+				config.BindAddr = fileConfig.BindAddr
 			}
 			if fileConfig.Port != 0 {
 				config.Port = fileConfig.Port
