@@ -3,7 +3,6 @@ package main
 import (
 	"flag"
 	"log"
-	"net/url"
 )
 
 func main() {
@@ -34,6 +33,12 @@ func main() {
 		config.InitialDirFilter = *filterDirFlag
 	}
 
+	// Load (or create) the API token up front so deep links can carry it.
+	token, err := LoadOrCreateToken(config.HomeDir)
+	if err != nil {
+		log.Fatalf("Failed to set up API token: %v", err)
+	}
+
 	log.Printf("History file: %s", config.HistoryFile)
 	log.Printf("Session timeout: %v", config.SessionTimeout)
 	log.Printf("Ollama URL: %s", config.OllamaURL)
@@ -46,8 +51,8 @@ func main() {
 			// Native UI doesn't yet have a directory-filter widget, but the
 			// server does — surface the equivalent web URL so the user can
 			// open it in a browser side-by-side.
-			log.Printf("Note: native UI does not yet honour --filter-dir; the web UI does. Open http://localhost:%d/?dir=%s",
-				config.Port, url.QueryEscape(config.InitialDirFilter))
+			log.Printf("Note: native UI does not yet honour --filter-dir; the web UI does. Open %s",
+				DeepLinkURL(config, token, config.InitialDirFilter))
 		}
 		ui := NewNativeUI(config)
 		if err := ui.Start(); err != nil {
@@ -57,8 +62,7 @@ func main() {
 		if config.InitialDirFilter != "" {
 			// Log the deep-link URL so callers (Chief, scripts) know where to
 			// point a browser once the server is up.
-			log.Printf("Deep-link: http://localhost:%d/?dir=%s",
-				config.Port, url.QueryEscape(config.InitialDirFilter))
+			log.Printf("Deep-link: %s", DeepLinkURL(config, token, config.InitialDirFilter))
 		}
 		// Seed the shared filter state so a subscribing frontend applies it
 		// on first poll (in addition to the ?dir=… URL-param path). Also lets

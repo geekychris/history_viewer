@@ -7,7 +7,7 @@
 <script>
 // HISTVW-2: the API requires a per-install token. Take it from the URL
 // fragment (#token=...) once, keep it in sessionStorage, and attach it to
-// every same-origin /api/ request.
+// every same-origin /api/ request. If there is no token, show a prompt.
 (function () {
     const m = /[#&]token=([0-9a-fA-F]+)/.exec(location.hash);
     if (m) {
@@ -15,17 +15,52 @@
         history.replaceState(null, '', location.pathname + location.search);
     }
     const orig = window.fetch.bind(window);
+    function isApi(input) {
+        try {
+            const raw = typeof input === 'string' ? input : (input && input.url) || String(input);
+            const u = new URL(raw, location.href);
+            return u.origin === location.origin && u.pathname.startsWith('/api/');
+        } catch (e) { return false; }
+    }
+    window.hvAuthHeaders = function () {
+        const t = sessionStorage.getItem('hv_token');
+        return t ? {'X-HV-Token': t} : {};
+    };
     window.fetch = function (input, init) {
         const t = sessionStorage.getItem('hv_token');
-        const url = typeof input === 'string' ? input : input.url;
-        if (t && url.startsWith('/api/')) {
+        if (t && isApi(input)) {
+            const base = (typeof Request !== 'undefined' && input instanceof Request) ? input.headers : undefined;
             init = Object.assign({}, init);
-            const h = new Headers(init.headers || {});
+            const h = new Headers(init.headers || base || {});
             h.set('X-HV-Token', t);
             init.headers = h;
         }
-        return orig(input, init);
+        return orig(input, init).then(function (resp) {
+            if (resp.status === 401 && isApi(input)) { window.hvShowTokenPrompt(); }
+            return resp;
+        });
     };
+    window.hvShowTokenPrompt = function () {
+        if (document.getElementById('hv-token-banner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'hv-token-banner';
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:10px 16px;font:14px sans-serif;';
+        bar.appendChild(document.createTextNode('API token required: open the URL printed at startup (it ends in #token=...) or paste the token from ~/.config/history_viewer/token: '));
+        const inp = document.createElement('input');
+        inp.type = 'password'; inp.style.marginRight = '8px';
+        const btn = document.createElement('button');
+        btn.textContent = 'Use token';
+        btn.onclick = function () {
+            const v = inp.value.trim();
+            if (/^[0-9a-fA-F]+$/.test(v)) { sessionStorage.setItem('hv_token', v); location.reload(); }
+            else { inp.value = ''; inp.placeholder = 'invalid token'; }
+        };
+        bar.appendChild(inp); bar.appendChild(btn);
+        (document.body || document.documentElement).appendChild(bar);
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!sessionStorage.getItem('hv_token')) window.hvShowTokenPrompt();
+    });
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -1740,12 +1775,30 @@ function toggleSort() {
     fetchData();
 }
 
-function exportData(format) {
+async function exportData(format) {
     const params = new URLSearchParams({
         format,
         ...filters
     });
-    window.location.href = `/api/export?${params.toString()}`;
+    // Fetch with the API token header and save as a Blob; a plain navigation
+    // could not carry the token (and it must not go in the query string).
+    try {
+        const resp = await fetch(`/api/export?${params.toString()}`);
+        if (!resp.ok) throw new Error('export failed: HTTP ' + resp.status);
+        const cd = resp.headers.get('Content-Disposition') || '';
+        const nm = /filename="?([^";]+)"?/.exec(cd);
+        const blob = await resp.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = nm ? nm[1] : `history-export.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (e) {
+        console.error(e);
+        alert('Export failed: ' + e.message);
+    }
 }
 
 function showAllCommands(sessionId) {

@@ -28,6 +28,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -72,6 +73,23 @@ func (a *App) killChild() {
 	}
 }
 
+// readToken reads the history_viewer API token (~/.config/history_viewer/token).
+func readToken() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("find home dir: %w", err)
+	}
+	data, err := os.ReadFile(filepath.Join(home, ".config", "history_viewer", "token"))
+	if err != nil {
+		return "", fmt.Errorf("read API token: %w", err)
+	}
+	t := strings.TrimSpace(string(data))
+	if t == "" {
+		return "", fmt.Errorf("API token file is empty")
+	}
+	return t, nil
+}
+
 func main() {
 	filterDir := flag.String("filter-dir", "", "Deep-link filter: only show commands run under this directory")
 	historyFile := flag.String("history", "", "Path to zsh history file (default: ~/.zsh_history)")
@@ -111,10 +129,19 @@ func main() {
 	// Build the target URL, including ?dir=… for the frontend deep-link.
 	// The redirect stub in frontend/dist/index.html reads window.HV_URL,
 	// which we inject via a runtime call once the window is ready.
+	// The child server requires a per-install API token (HISTVW-2); it is
+	// created before the child starts listening, so it exists by now. Pass it
+	// in the URL fragment, which is never sent over HTTP.
+	token, err := readToken()
+	if err != nil {
+		app.killChild()
+		log.Fatalf("hv-app: %v", err)
+	}
 	target := fmt.Sprintf("http://127.0.0.1:%d/", chosenPort)
 	if *filterDir != "" {
 		target += "?dir=" + urlEscape(*filterDir)
 	}
+	target += "#token=" + token
 
 	// Redirect any Wails-served request to the child web server. Wails'
 	// initial webview navigation hits AssetServer once (path may be `/`,

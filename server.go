@@ -112,14 +112,11 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/filter/directory", s.handleSetFilterDirectory)
 	mux.HandleFunc("/api/filter/current", s.handleGetCurrentFilter)
 
-	host := s.config.BindAddr
-	if host == "" {
-		host = DefaultBindAddr
-	}
+	host := BindHost(s.config)
 	addr := net.JoinHostPort(host, strconv.Itoa(s.config.Port))
 	log.Printf("Starting history viewer on http://%s/", addr)
 	log.Printf("Open http://%s/#token=%s (API token stored in %s)", addr, token, TokenPath(s.config.HomeDir))
-	return http.ListenAndServe(addr, requireToken(token, mux))
+	return http.ListenAndServe(addr, hostGuard(host, requireToken(token, mux)))
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
