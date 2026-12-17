@@ -146,7 +146,8 @@ run-native: build-native
 # ---- Wails wrapper + menu bar (adds "native-app" experience) ----
 
 WAILS_BIN ?= $(shell go env GOPATH)/bin/wails
-APPS_DIR  ?= $(HOME)/Applications
+# Chris's own Mac apps live in /Applications/myapps (older installs: ~/Applications).
+APPS_DIR  ?= /Applications/myapps
 
 # Build the Wails wrapper .app.
 #
@@ -181,13 +182,14 @@ build-menu:
 	@cp cmd/hv-menu/Info.plist "cmd/hv-menu/History Viewer Menu.app/Contents/Info.plist"
 	@echo "Built cmd/hv-menu/History Viewer Menu.app"
 
-# Install both .apps into ~/Applications. Kills any running instance first
+# Install both .apps into /Applications/myapps. Kills any running instance first
 # so LaunchServices picks up the new bundle. Requires build-native for the
 # core binary the .app wrapper depends on.
 install-app: build-native build-app
 	@mkdir -p $(APPS_DIR)
 	@rm -rf "$(APPS_DIR)/History Viewer.app"
 	@cp -R "cmd/hv-app/build/bin/History Viewer.app" "$(APPS_DIR)/"
+	@[ "$(APPS_DIR)" = "$(HOME)/Applications" ] || rm -rf "$(HOME)/Applications/History Viewer.app"
 	@echo "Installed $(APPS_DIR)/History Viewer.app"
 	@echo "(Depends on '$(BINARY)' being on PATH — run 'make install' to place it in /usr/local/bin.)"
 
@@ -195,6 +197,7 @@ install-menu: build-menu
 	@mkdir -p $(APPS_DIR)
 	@rm -rf "$(APPS_DIR)/History Viewer Menu.app"
 	@cp -R "cmd/hv-menu/History Viewer Menu.app" "$(APPS_DIR)/"
+	@[ "$(APPS_DIR)" = "$(HOME)/Applications" ] || rm -rf "$(HOME)/Applications/History Viewer Menu.app"
 	@echo "Installed $(APPS_DIR)/History Viewer Menu.app"
 
 # Show help

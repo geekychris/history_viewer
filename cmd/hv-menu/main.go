@@ -58,7 +58,7 @@ func onExit() {}
 func launchApp(newInstance bool) {
 	appPath := findAppBundle()
 	if appPath == "" {
-		log.Println("hv-menu: History Viewer.app not found in ~/Applications or /Applications")
+		log.Println("hv-menu: History Viewer.app not found in /Applications/myapps, ~/Applications or /Applications")
 		return
 	}
 	args := []string{"-a", appPath}
@@ -81,6 +81,7 @@ func killApp() {
 func findAppBundle() string {
 	home, _ := os.UserHomeDir()
 	for _, p := range []string{
+		"/Applications/myapps/History Viewer.app",
 		filepath.Join(home, "Applications", "History Viewer.app"),
 		"/Applications/History Viewer.app",
 	} {
