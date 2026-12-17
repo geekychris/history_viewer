@@ -62,8 +62,8 @@ Build & install both:
 
 ```bash
 make install            # /usr/local/bin/history_viewer  (core CLI)
-make install-app        # ~/Applications/History Viewer.app  (native window)
-make install-menu       # ~/Applications/History Viewer Menu.app  (menu bar)
+make install-app        # /Applications/myapps/History Viewer.app  (native window)
+make install-menu       # /Applications/myapps/History Viewer Menu.app  (menu bar)
 ```
 
 The Wails build uses `wails build` when available; the Makefile also has a
